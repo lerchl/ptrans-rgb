@@ -29,7 +29,7 @@ struct TripDto {
 
 void from_json(const json &j, TripDto &t);
 
-enum class RemarkKind { Disruption };
+enum class RemarkKind { Unknown, Disruption };
 
 struct RemarkDto {
     std::vector<std::string> lines;

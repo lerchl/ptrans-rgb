@@ -21,7 +21,8 @@ void from_json(const json &j, TripDto &t) {
 }
 
 NLOHMANN_JSON_SERIALIZE_ENUM(RemarkKind,
-                             {{RemarkKind::Disruption, "Disruption"}})
+                             {{RemarkKind::Unknown, nullptr},
+                              {RemarkKind::Disruption, "Disruption"}})
 
 void from_json(const json &j, RemarkDto &r) {
     r.lines = j.at("lines").get<std::vector<std::string>>();
