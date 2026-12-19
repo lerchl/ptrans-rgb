@@ -21,7 +21,6 @@ void from_json(const json &j, DepartureDto &d);
 struct TripDto {
     std::string line;
     std::string direction;
-    int foot_minutes_to_station;
     std::vector<DepartureDto> departures;
 
     bool operator==(const TripDto &) const = default;

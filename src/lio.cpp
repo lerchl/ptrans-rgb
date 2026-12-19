@@ -16,7 +16,6 @@ void from_json(const json &j, DepartureDto &d) {
 void from_json(const json &j, TripDto &t) {
     t.line = j.at("line").get<std::string>();
     t.direction = j.at("direction").get<std::string>();
-    t.foot_minutes_to_station = j.at("foot_minutes_to_station").get<int>();
     t.departures = j.at("departures").get<std::vector<DepartureDto>>();
 }
 
