@@ -5,24 +5,23 @@
 
 using json = nlohmann::json;
 
-const Configuration default_configuration =
-    Configuration{.mode = PTRANS,
-                  .brightness = 80,
-                  .blackout_window = {.start = {.hour = 0, .minute = 0},
-                                      .end = {.hour = 0, .minute = 0},
-                                      .override = false},
-                  .colors = {.fg_default = {.r = 100, .g = 0, .b = 255},
-                             .fg_late = {.r = 255, .g = 0, .b = 0},
-                             .fg_traffic = {.r = 255, .g = 100, .b = 0},
-                             .fg_punctual = {.r = 0, .g = 255, .b = 0}}};
+const Configuration default_configuration = Configuration{
+    .mode = PTRANS,
+    .brightness = 80,
+    .blackout_window = {.start = {.hour = 0, .minute = 0}, .end = {.hour = 0, .minute = 0}, .override = false},
+    .colors = {
+        .fg_default = {.r = 100, .g = 0, .b = 255},
+        .fg_late = {.r = 255, .g = 0, .b = 0},
+        .fg_traffic = {.r = 255, .g = 100, .b = 0},
+        .fg_punctual = {.r = 0, .g = 255, .b = 0}
+    }
+};
 
 ConfigManager::ConfigManager(std::string path) : path_(std::move(path)) {
     config_.store(std::make_shared<Configuration>(load()));
 }
 
-std::shared_ptr<const Configuration> ConfigManager::get() const {
-    return config_.load();
-}
+std::shared_ptr<const Configuration> ConfigManager::get() const { return config_.load(); }
 
 bool ConfigManager::patch(const PatchConfigurationDto &patch) {
     std::lock_guard<std::mutex> lock(write_mutex_);

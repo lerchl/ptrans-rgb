@@ -77,8 +77,11 @@ static int usage(const char *progname) {
     fprintf(stderr, "\t-p <port>            : Port to listen on.\n");
     fprintf(stderr, "\t-d <data url>        : URL to ptrans-data.\n");
     fprintf(stderr, "\t-f <font-file>       : BDF font file path to use.\n");
-    fprintf(stderr, "\t-s <settings-file>   : Config file path to use (will be "
-                    "created if it does not exist).\n");
+    fprintf(
+        stderr,
+        "\t-s <settings-file>   : Config file path to use (will be "
+        "created if it does not exist).\n"
+    );
     rgb_matrix::PrintMatrixFlags(stderr);
     return 1;
 }
@@ -92,8 +95,7 @@ Time nowTime() {
     auto since_midnight = local - std::chrono::floor<std::chrono::days>(local);
 
     auto h = std::chrono::duration_cast<std::chrono::hours>(since_midnight);
-    auto m =
-        std::chrono::duration_cast<std::chrono::minutes>(since_midnight - h);
+    auto m = std::chrono::duration_cast<std::chrono::minutes>(since_midnight - h);
 
     return Time{static_cast<int>(h.count()), static_cast<int>(m.count())};
 }
@@ -122,17 +124,13 @@ std::string pad_utf8(const std::string &s, size_t width) {
     return truncated + std::string(padding, ' ');
 }
 
-std::vector<SFChar> operator+(std::vector<SFChar> a,
-                              const std::vector<SFChar> &b) {
+std::vector<SFChar> operator+(std::vector<SFChar> a, const std::vector<SFChar> &b) {
     a.insert(a.end(), b.begin(), b.end());
     return a;
 }
 
-bool line_has_disruption(const std::string &line,
-                         const std::vector<RemarkDto> &remarks) {
-    auto lines = remarks | std::views::filter([](const RemarkDto &r) {
-                     return r.kind == RemarkKind::Disruption;
-                 }) |
+bool line_has_disruption(const std::string &line, const std::vector<RemarkDto> &remarks) {
+    auto lines = remarks | std::views::filter([](const RemarkDto &r) { return r.kind == RemarkKind::Disruption; }) |
                  std::views::transform(&RemarkDto::lines) | std::views::join;
 
     return std::ranges::find(lines, line) != lines.end();
@@ -145,8 +143,7 @@ int main(int argc, char *argv[]) {
     matrix_options.hardware_mapping = "ptrans";
     rgb_matrix::RuntimeOptions runtime_opt;
 
-    if (!rgb_matrix::ParseOptionsFromFlags(&argc, &argv, &matrix_options,
-                                           &runtime_opt)) {
+    if (!rgb_matrix::ParseOptionsFromFlags(&argc, &argv, &matrix_options, &runtime_opt)) {
         return usage(argv[0]);
     }
 
@@ -195,8 +192,7 @@ int main(int argc, char *argv[]) {
 
     auto config_manager = ConfigManager(config_file_path);
 
-    matrix =
-        rgb_matrix::RGBMatrix::CreateFromOptions(matrix_options, runtime_opt);
+    matrix = rgb_matrix::RGBMatrix::CreateFromOptions(matrix_options, runtime_opt);
     if (matrix == NULL) {
         return 1;
     }
@@ -208,21 +204,15 @@ int main(int argc, char *argv[]) {
 
     std::atomic<std::shared_ptr<const std::string>> text;
     std::atomic<std::shared_ptr<TimetableDto>> timetable;
-    std::atomic<std::shared_ptr<std::optional<CurrentlyPlayingDto>>>
-        currently_playing =
-            std::make_shared<std::optional<CurrentlyPlayingDto>>(std::nullopt);
+    std::atomic<std::shared_ptr<std::optional<CurrentlyPlayingDto>>> currently_playing =
+        std::make_shared<std::optional<CurrentlyPlayingDto>>(std::nullopt);
 
     auto run_http_server = make_http_server(APP_VERSION, config_manager, text);
-    auto run_timetable_job =
-        make_timetable_job(app_cv, app_mutex, app_running, timetable);
-    auto run_spotify_job =
-        make_spotify_job(app_cv, app_mutex, app_running, currently_playing);
-    http_server_thread = std::thread(
-        [&run_http_server, port]() { run_http_server(http_server, port); });
-    timetable_job_thread = std::thread(
-        [&run_timetable_job, data_url]() { run_timetable_job(data_url); });
-    spotify_job_thread = std::thread(
-        [&run_spotify_job, data_url]() { run_spotify_job(data_url); });
+    auto run_timetable_job = make_timetable_job(app_cv, app_mutex, app_running, timetable);
+    auto run_spotify_job = make_spotify_job(app_cv, app_mutex, app_running, currently_playing);
+    http_server_thread = std::thread([&run_http_server, port]() { run_http_server(http_server, port); });
+    timetable_job_thread = std::thread([&run_timetable_job, data_url]() { run_timetable_job(data_url); });
+    spotify_job_thread = std::thread([&run_spotify_job, data_url]() { run_spotify_job(data_url); });
 
     // --- Derived layout constants ---
     // Matrix dimensions come from the matrix itself, so --led-chain etc.
@@ -234,8 +224,7 @@ int main(int argc, char *argv[]) {
     const int SF_MS_PER_STEP = 25;
 
     // Font metrics derived from the loaded font
-    const int SF_CHAR_W =
-        font.CharacterWidth('M'); // 'M' as representative fixed width
+    const int SF_CHAR_W = font.CharacterWidth('M'); // 'M' as representative fixed width
     const int SF_CELL_GAP = 1;
     const int SF_CELL_H = font.baseline() + 2;
     const int SF_CELL_W = SF_CHAR_W;
@@ -244,18 +233,13 @@ int main(int argc, char *argv[]) {
     const auto sf_num_cols = [&](bool only_2_displays) {
         return sf_matrix_w(only_2_displays) / (SF_CELL_W + SF_CELL_GAP);
     };
-    const auto sf_num_cells = [&](bool only_2_displays) {
-        return SF_NUM_ROWS * sf_num_cols(only_2_displays);
-    };
+    const auto sf_num_cells = [&](bool only_2_displays) { return SF_NUM_ROWS * sf_num_cols(only_2_displays); };
 
     const int SF_COL_LINE = 3;
-    const auto sf_col_deps = [](bool only_2_displays) {
-        return only_2_displays ? 3 : 9;
-    };
+    const auto sf_col_deps = [](bool only_2_displays) { return only_2_displays ? 3 : 9; };
     const int SF_COL_SPACE = 2;
     const auto sf_col_dir = [&](bool only_2_displays) {
-        return sf_num_cols(only_2_displays) - SF_COL_LINE -
-               sf_col_deps(only_2_displays) - SF_COL_SPACE;
+        return sf_num_cols(only_2_displays) - SF_COL_LINE - sf_col_deps(only_2_displays) - SF_COL_SPACE;
     };
 
     const Color SF_BLACK = {0, 0, 0};
@@ -322,8 +306,7 @@ int main(int argc, char *argv[]) {
 
         if (current_config->blackout_window.isDuringBlackout(nowTime())) {
             if (!lastFrameInBlackoutWindow) {
-                std::cout << std::format("{0:%F_%T} - Entered blackout window.",
-                                         std::chrono::system_clock::now())
+                std::cout << std::format("{0:%F_%T} - Entered blackout window.", std::chrono::system_clock::now())
                           << std::endl;
                 lastFrameInBlackoutWindow = true;
             }
@@ -335,19 +318,16 @@ int main(int argc, char *argv[]) {
         }
 
         if (lastFrameInBlackoutWindow) {
-            std::cout << std::format("{0:%F_%T} - Exited blackout window.",
-                                     std::chrono::system_clock::now())
+            std::cout << std::format("{0:%F_%T} - Exited blackout window.", std::chrono::system_clock::now())
                       << std::endl;
             lastFrameInBlackoutWindow = false;
         }
 
-        auto current_currently_playing =
-            currently_playing.load(std::memory_order_acquire);
+        auto current_currently_playing = currently_playing.load(std::memory_order_acquire);
 
         auto frame_start = std::chrono::steady_clock::now();
-        bool step = std::chrono::duration_cast<std::chrono::milliseconds>(
-                        frame_start - sf_last_step)
-                        .count() >= SF_MS_PER_STEP;
+        bool step =
+            std::chrono::duration_cast<std::chrono::milliseconds>(frame_start - sf_last_step).count() >= SF_MS_PER_STEP;
 
         if (step) {
             sf_last_step = frame_start;
@@ -359,27 +339,23 @@ int main(int argc, char *argv[]) {
         if (current_config->mode == TEXT) {
             auto t = text.load(std::memory_order_acquire);
             if (!t) {
-                new_target =
-                    sf_pad_line(
-                        sf_num_cols(current_currently_playing->has_value()),
-                        "No text set! Go to",
-                        current_config->colors.fg_default) +
-                    sf_pad_line(
-                        sf_num_cols(current_currently_playing->has_value()),
-                        "ptrans.home.l3rchl.at",
-                        current_config->colors.fg_default);
-            } else if (*t == last_text &&
-                       *current_currently_playing == last_currently_playing) {
+                new_target = sf_pad_line(
+                                 sf_num_cols(current_currently_playing->has_value()),
+                                 "No text set! Go to",
+                                 current_config->colors.fg_default
+                             ) +
+                             sf_pad_line(
+                                 sf_num_cols(current_currently_playing->has_value()),
+                                 "ptrans.home.l3rchl.at",
+                                 current_config->colors.fg_default
+                             );
+            } else if (*t == last_text && *current_currently_playing == last_currently_playing) {
                 new_target = last_target;
             } else {
                 auto cps = sf_utf8_split(*t);
-                new_target.resize(
-                    sf_num_cells(current_currently_playing->has_value()));
-                for (int i = 0;
-                     i < sf_num_cells(current_currently_playing->has_value());
-                     ++i) {
-                    new_target[i] = {i < std::ssize(cps) ? cps[i] : " ",
-                                     current_config->colors.fg_default};
+                new_target.resize(sf_num_cells(current_currently_playing->has_value()));
+                for (int i = 0; i < sf_num_cells(current_currently_playing->has_value()); ++i) {
+                    new_target[i] = {i < std::ssize(cps) ? cps[i] : " ", current_config->colors.fg_default};
                 }
             }
         } else if (current_config->mode == PTRANS) {
@@ -387,14 +363,12 @@ int main(int argc, char *argv[]) {
 
             if (!tt) {
                 new_target = sf_pad_line(
-                    sf_num_cols(current_currently_playing->has_value()),
-                    "Waiting...", current_config->colors.fg_default);
-            } else if (*tt == last_timetable &&
-                       *current_currently_playing == last_currently_playing) {
+                    sf_num_cols(current_currently_playing->has_value()), "Waiting...", current_config->colors.fg_default
+                );
+            } else if (*tt == last_timetable && *current_currently_playing == last_currently_playing) {
                 new_target = last_target;
             } else {
-                auto departure_color = [&](bool real_time, bool late,
-                                           bool traffic_jam) -> Color {
+                auto departure_color = [&](bool real_time, bool late, bool traffic_jam) -> Color {
                     if (!real_time) {
                         return current_config->colors.fg_default;
                     } else if (traffic_jam) {
@@ -410,28 +384,20 @@ int main(int argc, char *argv[]) {
 
                 for (auto &trip : tt->trips) {
                     DisplayLine dl;
-                    dl.line = {.str = trip.line,
-                               .color =
-                                   line_has_disruption(trip.line, tt->remarks)
-                                       ? current_config->colors.fg_late
-                                       : current_config->colors.fg_default};
+                    dl.line = {
+                        .str = trip.line,
+                        .color = line_has_disruption(trip.line, tt->remarks) ? current_config->colors.fg_late
+                                                                             : current_config->colors.fg_default
+                    };
                     dl.direction = trip.direction;
 
                     for (auto &&dep :
-                         trip.departures |
-                             std::views::take(
-                                 current_currently_playing->has_value() ? 1
-                                                                        : 3)) {
-                        std::string s = dep.countdown == 0
-                                            ? "*"
-                                            : std::to_string(dep.countdown);
-                        dl.departures.push_back(
-                            {s, departure_color(dep.real_time, dep.late,
-                                                dep.traffic_jam)});
+                         trip.departures | std::views::take(current_currently_playing->has_value() ? 1 : 3)) {
+                        std::string s = dep.countdown == 0 ? "*" : std::to_string(dep.countdown);
+                        dl.departures.push_back({s, departure_color(dep.real_time, dep.late, dep.traffic_jam)});
                     }
                     if (dl.departures.empty()) {
-                        dl.departures.push_back(
-                            {"N/A", current_config->colors.fg_default});
+                        dl.departures.push_back({"N/A", current_config->colors.fg_default});
                     }
 
                     display_lines.push_back(dl);
@@ -441,32 +407,25 @@ int main(int argc, char *argv[]) {
                 for (int row = 0; row < SF_NUM_ROWS - 1; ++row) {
                     if (row >= (int)display_lines.size()) {
                         auto padding = sf_pad_line(
-                            sf_num_cols(current_currently_playing->has_value()),
-                            "", current_config->colors.fg_default);
-                        new_target.insert(new_target.end(), padding.begin(),
-                                          padding.end());
+                            sf_num_cols(current_currently_playing->has_value()), "", current_config->colors.fg_default
+                        );
+                        new_target.insert(new_target.end(), padding.begin(), padding.end());
                         continue;
                     }
 
                     auto &dl = display_lines[row];
 
                     // line in it's own color
-                    std::string line =
-                        std::format("{:<{}}", dl.line.str, SF_COL_LINE);
+                    std::string line = std::format("{:<{}}", dl.line.str, SF_COL_LINE);
                     for (auto &cp : sf_utf8_split(line)) {
-                        new_target.push_back(
-                            {.glyph = cp, .color = dl.line.color});
+                        new_target.push_back({.glyph = cp, .color = dl.line.color});
                     }
 
                     // direction in default color
-                    int SF_COL_DIR =
-                        sf_col_dir(current_currently_playing->has_value());
-                    std::string direction = std::format(
-                        " {:<{}} ", pad_utf8(dl.direction, SF_COL_DIR),
-                        SF_COL_DIR);
+                    int SF_COL_DIR = sf_col_dir(current_currently_playing->has_value());
+                    std::string direction = std::format(" {:<{}} ", pad_utf8(dl.direction, SF_COL_DIR), SF_COL_DIR);
                     for (auto &cp : sf_utf8_split(direction)) {
-                        new_target.push_back(
-                            {cp, current_config->colors.fg_default});
+                        new_target.push_back({cp, current_config->colors.fg_default});
                     }
 
                     // departure times, each in its own color, right-aligned in
@@ -474,8 +433,7 @@ int main(int argc, char *argv[]) {
                     std::vector<SFChar> dep_cells;
                     for (int d = 0; d < (int)dl.departures.size(); ++d) {
                         if (d > 0) {
-                            dep_cells.push_back(
-                                {" ", current_config->colors.fg_default});
+                            dep_cells.push_back({" ", current_config->colors.fg_default});
                         }
 
                         for (auto &cp : sf_utf8_split(dl.departures[d].str)) {
@@ -483,12 +441,9 @@ int main(int argc, char *argv[]) {
                         }
                     }
 
-                    int pad =
-                        sf_col_deps(current_currently_playing->has_value()) -
-                        (int)dep_cells.size();
+                    int pad = sf_col_deps(current_currently_playing->has_value()) - (int)dep_cells.size();
                     for (int p = 0; p < pad; ++p) {
-                        new_target.push_back(
-                            {" ", current_config->colors.fg_default});
+                        new_target.push_back({" ", current_config->colors.fg_default});
                     }
 
                     for (auto &c : dep_cells) {
@@ -533,38 +488,33 @@ int main(int argc, char *argv[]) {
                 last_timetable = *tt;
             }
         } else {
-            new_target =
-                sf_pad_line(sf_num_cols(current_currently_playing->has_value()),
-                            "No mode set! Go to",
-                            current_config->colors.fg_default) +
-                sf_pad_line(sf_num_cols(current_currently_playing->has_value()),
-                            "ptrans.home.l3rchl.at",
-                            current_config->colors.fg_default);
+            new_target = sf_pad_line(
+                             sf_num_cols(current_currently_playing->has_value()),
+                             "No mode set! Go to",
+                             current_config->colors.fg_default
+                         ) +
+                         sf_pad_line(
+                             sf_num_cols(current_currently_playing->has_value()),
+                             "ptrans.home.l3rchl.at",
+                             current_config->colors.fg_default
+                         );
         }
 
         offscreen->Fill(bg_color.r, bg_color.g, bg_color.b);
 
-        if (current_currently_playing->has_value() &&
-            current_currently_playing->value().album_cover_url.has_value() &&
-            (!last_currently_playing.has_value() ||
-             !last_currently_playing.value().album_cover_url.has_value() ||
+        if (current_currently_playing->has_value() && current_currently_playing->value().album_cover_url.has_value() &&
+            (!last_currently_playing.has_value() || !last_currently_playing.value().album_cover_url.has_value() ||
              last_currently_playing.value().album_cover_url.value() !=
                  current_currently_playing->value().album_cover_url.value())) {
             std::string raw_bytes;
-            if (!download_to_memory(
-                    current_currently_playing->value().album_cover_url.value(),
-                    &raw_bytes)) {
+            if (!download_to_memory(current_currently_playing->value().album_cover_url.value(), &raw_bytes)) {
                 std::cerr << "Failed to download image from "
-                          << current_currently_playing->value()
-                                 .album_cover_url.value()
-                          << std::endl;
+                          << current_currently_playing->value().album_cover_url.value() << std::endl;
                 current_album_art = Image();
             }
             if (!decode_image(raw_bytes, &current_album_art)) {
                 std::cerr << "Failed to decode image from "
-                          << current_currently_playing->value()
-                                 .album_cover_url.value()
-                          << std::endl;
+                          << current_currently_playing->value().album_cover_url.value() << std::endl;
                 current_album_art = Image();
             }
         }
@@ -574,34 +524,38 @@ int main(int argc, char *argv[]) {
         const float rotations_per_second = 0.05f; // tune to taste
 
         auto now = std::chrono::steady_clock::now();
-        float delta_seconds =
-            std::chrono::duration<float>(now - album_art_last_update).count();
+        float delta_seconds = std::chrono::duration<float>(now - album_art_last_update).count();
         album_art_last_update = now;
 
-        bool is_playing = current_currently_playing->has_value() &&
-                          !current_currently_playing->value().is_paused;
+        bool is_playing = current_currently_playing->has_value() && !current_currently_playing->value().is_paused;
 
         if (is_playing) {
-            album_art_angle += 2.0f * static_cast<float>(M_PI) *
-                               rotations_per_second * delta_seconds;
+            album_art_angle += 2.0f * static_cast<float>(M_PI) * rotations_per_second * delta_seconds;
             if (album_art_angle > 2.0f * static_cast<float>(M_PI)) {
                 album_art_angle -= 2.0f * static_cast<float>(M_PI);
             }
         }
 
-        if (current_currently_playing->has_value() &&
-            current_album_art.width > 0) {
-            draw_spinning_circle(current_album_art, album_art_angle, 64, 0, 0,
-                                 offscreen, 2.0f);
+        if (current_currently_playing->has_value() && current_album_art.width > 0) {
+            draw_spinning_circle(current_album_art, album_art_angle, 64, 0, 0, offscreen, 2.0f);
         }
 
-        sf_update_cells(sf_num_cells(current_currently_playing->has_value()),
-                        SF_BLACK, cells, last_target, new_target, charset);
-        sf_render_cells(sf_num_cells(current_currently_playing->has_value()),
-                        sf_num_cols(current_currently_playing->has_value()),
-                        SF_CELL_W, SF_CELL_H, SF_CELL_GAP, font, offscreen,
-                        cells, step, charset,
-                        current_currently_playing->has_value() ? 64 : 0);
+        sf_update_cells(
+            sf_num_cells(current_currently_playing->has_value()), SF_BLACK, cells, last_target, new_target, charset
+        );
+        sf_render_cells(
+            sf_num_cells(current_currently_playing->has_value()),
+            sf_num_cols(current_currently_playing->has_value()),
+            SF_CELL_W,
+            SF_CELL_H,
+            SF_CELL_GAP,
+            font,
+            offscreen,
+            cells,
+            step,
+            charset,
+            current_currently_playing->has_value() ? 64 : 0
+        );
 
         last_target = new_target;
         last_currently_playing = *current_currently_playing;

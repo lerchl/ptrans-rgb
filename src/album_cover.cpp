@@ -35,8 +35,7 @@ bool download_to_memory(const std::string &url, std::string *out) {
 
     auto res = client.Get(path);
     if (!res) {
-        std::cerr << "HTTP request failed: " << httplib::to_string(res.error())
-                  << "\n";
+        std::cerr << "HTTP request failed: " << httplib::to_string(res.error()) << "\n";
         return false;
     }
     if (res->status < 200 || res->status >= 300) {
@@ -51,11 +50,9 @@ bool download_to_memory(const std::string &url, std::string *out) {
 bool decode_image(const std::string &bytes, Image *img) {
     int w, h, channels;
     const auto *raw = reinterpret_cast<const uint8_t *>(bytes.data());
-    uint8_t *data = stbi_load_from_memory(raw, static_cast<int>(bytes.size()),
-                                          &w, &h, &channels, 3 /* force RGB */);
+    uint8_t *data = stbi_load_from_memory(raw, static_cast<int>(bytes.size()), &w, &h, &channels, 3 /* force RGB */);
     if (!data) {
-        std::cerr << "stb_image decode failed: " << stbi_failure_reason()
-                  << "\n";
+        std::cerr << "stb_image decode failed: " << stbi_failure_reason() << "\n";
         return false;
     }
     img->width = w;
@@ -65,8 +62,7 @@ bool decode_image(const std::string &bytes, Image *img) {
     return true;
 }
 
-void draw_resized_square(const Image &src, int dst_size, int offset_x,
-                         int offset_y, rgb_matrix::FrameCanvas *canvas) {
+void draw_resized_square(const Image &src, int dst_size, int offset_x, int offset_y, rgb_matrix::FrameCanvas *canvas) {
     const float scale_x = static_cast<float>(src.width) / dst_size;
     const float scale_y = static_cast<float>(src.height) / dst_size;
 
@@ -80,33 +76,33 @@ void draw_resized_square(const Image &src, int dst_size, int offset_x,
             const float fx = sx - x0;
             const float fy = sy - y0;
 
-            auto lerp = [](float a, float b, float t) {
-                return a + (b - a) * t;
-            };
+            auto lerp = [](float a, float b, float t) { return a + (b - a) * t; };
 
             uint8_t rgb[3];
             for (int c = 0; c < 3; ++c) {
                 const float p00 = src.pixels[(y0 * src.width + x0) * 3 + c];
                 const float p10 = src.pixels[(y0 * src.width + x0 + 1) * 3 + c];
-                const float p01 =
-                    src.pixels[((y0 + 1) * src.width + x0) * 3 + c];
-                const float p11 =
-                    src.pixels[((y0 + 1) * src.width + x0 + 1) * 3 + c];
+                const float p01 = src.pixels[((y0 + 1) * src.width + x0) * 3 + c];
+                const float p11 = src.pixels[((y0 + 1) * src.width + x0 + 1) * 3 + c];
                 const float top = lerp(p00, p10, fx);
                 const float bottom = lerp(p01, p11, fx);
-                rgb[c] =
-                    static_cast<uint8_t>(std::round(lerp(top, bottom, fy)));
+                rgb[c] = static_cast<uint8_t>(std::round(lerp(top, bottom, fy)));
             }
 
-            canvas->SetPixel(offset_x + x, offset_y + y, rgb[0], rgb[1],
-                             rgb[2]);
+            canvas->SetPixel(offset_x + x, offset_y + y, rgb[0], rgb[1], rgb[2]);
         }
     }
 }
 
-void draw_spinning_circle(const Image &src, float angle_radians, int dst_size,
-                          int offset_x, int offset_y,
-                          rgb_matrix::FrameCanvas *canvas, float padding) {
+void draw_spinning_circle(
+    const Image &src,
+    float angle_radians,
+    int dst_size,
+    int offset_x,
+    int offset_y,
+    rgb_matrix::FrameCanvas *canvas,
+    float padding
+) {
     if (src.width < 2 || src.height < 2 || src.pixels.empty()) {
         return;
     }
@@ -155,8 +151,7 @@ void draw_spinning_circle(const Image &src, float angle_radians, int dst_size,
             const float sx = src_cx + rx * scale;
             const float sy = src_cy + ry * scale;
 
-            if (sx < 0.0f || sy < 0.0f || sx >= src.width - 1 ||
-                sy >= src.height - 1) {
+            if (sx < 0.0f || sy < 0.0f || sx >= src.width - 1 || sy >= src.height - 1) {
                 continue;
             }
 
@@ -171,20 +166,16 @@ void draw_spinning_circle(const Image &src, float angle_radians, int dst_size,
             for (int c = 0; c < 3; ++c) {
                 const float p00 = src.pixels[(y0 * src.width + x0) * 3 + c];
                 const float p10 = src.pixels[(y0 * src.width + x0 + 1) * 3 + c];
-                const float p01 =
-                    src.pixels[((y0 + 1) * src.width + x0) * 3 + c];
-                const float p11 =
-                    src.pixels[((y0 + 1) * src.width + x0 + 1) * 3 + c];
+                const float p01 = src.pixels[((y0 + 1) * src.width + x0) * 3 + c];
+                const float p11 = src.pixels[((y0 + 1) * src.width + x0 + 1) * 3 + c];
 
                 const float top = lerp(p00, p10, fx);
                 const float bottom = lerp(p01, p11, fx);
 
-                rgb[c] =
-                    static_cast<uint8_t>(std::round(lerp(top, bottom, fy)));
+                rgb[c] = static_cast<uint8_t>(std::round(lerp(top, bottom, fy)));
             }
 
-            canvas->SetPixel(offset_x + x, offset_y + y, rgb[0], rgb[1],
-                             rgb[2]);
+            canvas->SetPixel(offset_x + x, offset_y + y, rgb[0], rgb[1], rgb[2]);
         }
     }
 }

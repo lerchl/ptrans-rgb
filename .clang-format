@@ -2,3 +2,12 @@ BasedOnStyle: LLVM
 IndentWidth: 4
 TabWidth: 4
 UseTab: Never
+ColumnLimit: 120
+
+# put arguments/initializers on their own lines instead of hanging off the bracket
+AlignAfterOpenBracket: BlockIndent
+BinPackArguments: false
+BinPackParameters: false
+
+# prefer breaking after `=` over deep, ragged indentation
+PenaltyBreakAssignment: 5
