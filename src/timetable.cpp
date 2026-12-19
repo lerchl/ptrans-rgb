@@ -3,7 +3,7 @@
 #include <httplib.h>
 
 #include "error.hpp"
-#include "lio.hpp"
+#include "timetable.hpp"
 
 void from_json(const json &j, DepartureDto &d) {
     d.direction = j.value("direction", std::optional<std::string>{});
@@ -35,7 +35,11 @@ void from_json(const json &j, RemarkDto &r) {
 
 void from_json(const json &j, TimetableDto &tt) {
     tt.trips = j.at("trips").get<std::vector<TripDto>>();
-    tt.remarks = j.at("remarks").get<std::vector<RemarkDto>>();
+
+    if (auto it = j.find("remarks"); it != j.end() && !it->is_null()) {
+        it->get_to(tt.remarks);
+    }
+
     tt.message = j.value("message", std::optional<std::string>{});
 }
 

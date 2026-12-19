@@ -25,9 +25,9 @@
 #include "config.hpp"
 #include "config_manager.hpp"
 #include "http_server.hpp"
-#include "lio.hpp"
 #include "split_flap.hpp"
 #include "spotify.hpp"
+#include "timetable.hpp"
 
 #ifndef APP_VERSION
 #define APP_VERSION "unknown"
