@@ -7,9 +7,7 @@ void from_json(const json &j, Time &t) {
     t.minute = j.at("minute").get<uint8_t>();
 }
 
-void to_json(json &j, const Time &t) {
-    j = json{{"hour", t.hour}, {"minute", t.minute}};
-}
+void to_json(json &j, const Time &t) { j = json{{"hour", t.hour}, {"minute", t.minute}}; }
 
 bool BlackoutWindow::isDuringBlackout(const Time &time) const {
     if (override) {
@@ -45,9 +43,7 @@ void from_json(const json &j, Color &c) {
     j.at("b").get_to(c.b);
 }
 
-void to_json(json &j, const Color &c) {
-    j = json{{"r", c.r}, {"g", c.g}, {"b", c.b}};
-}
+void to_json(json &j, const Color &c) { j = json{{"r", c.r}, {"g", c.g}, {"b", c.b}}; }
 
 void from_json(const json &j, Colors &c) {
     j.at("fgDefault").get_to(c.fg_default);
@@ -57,15 +53,12 @@ void from_json(const json &j, Colors &c) {
 }
 
 void to_json(json &j, const Colors &c) {
-    j = json{{"fgDefault", c.fg_default},
-             {"fgLate", c.fg_late},
-             {"fgTraffic", c.fg_traffic},
-             {"fgPunctual", c.fg_punctual}};
+    j = json{
+        {"fgDefault", c.fg_default}, {"fgLate", c.fg_late}, {"fgTraffic", c.fg_traffic}, {"fgPunctual", c.fg_punctual}
+    };
 }
 
-bool Color::operator==(const Color &other) const {
-    return r == other.r && g == other.g && b == other.b;
-}
+bool Color::operator==(const Color &other) const { return r == other.r && g == other.g && b == other.b; }
 
 Color::operator rgb_matrix::Color() const { return rgb_matrix::Color(r, g, b); }
 
@@ -78,10 +71,9 @@ void from_json(const json &j, Configuration &c) {
 }
 
 void to_json(json &j, const Configuration &c) {
-    j = json{{"brightness", c.brightness},
-             {"mode", c.mode},
-             {"blackoutWindow", c.blackout_window},
-             {"colors", c.colors}};
+    j = json{
+        {"brightness", c.brightness}, {"mode", c.mode}, {"blackoutWindow", c.blackout_window}, {"colors", c.colors}
+    };
 }
 
 void from_json(const json &j, PatchConfigurationDto &p) {
