@@ -340,14 +340,18 @@ int main(int argc, char *argv[]) {
 
                 std::vector<DisplayLine> display_lines;
 
-                for (auto &trip : tt->trips) {
-                    DisplayLine dl;
-                    dl.line = {
-                        .str = trip.line,
-                        .color = line_has_disruption(trip.line, tt->remarks) ? current_config->colors.fg_late
-                                                                             : current_config->colors.fg_default
+                const auto four_trips = tt->trips | std::views::take(4);
+
+                for (auto &trip : four_trips) {
+                    const Color &color = line_has_disruption(trip.line, tt->remarks)
+                                             ? current_config->colors.fg_late
+                                             : current_config->colors.fg_default;
+
+                    DisplayLine dl = {
+                        .line = {.str = trip.line, .color = color},
+                        .direction = trip.direction,
+                        .departures = std::vector<ColoredString>()
                     };
-                    dl.direction = trip.direction;
 
                     for (auto &&dep :
                          trip.departures | std::views::take(current_currently_playing->has_value() ? 1 : 3)) {
@@ -407,6 +411,41 @@ int main(int argc, char *argv[]) {
                     for (auto &c : dep_cells) {
                         new_target.push_back(c);
                     }
+                }
+
+                auto trip_lines_view = tt->trips | std::views::transform(&TripDto::line);
+                const std::set<std::string> trip_lines(trip_lines_view.begin(), trip_lines_view.end());
+
+                auto disrupted_lines_view =
+                    tt->remarks |
+                    std::views::filter([](const RemarkDto &r) { return r.kind == RemarkKind::Disruption; }) |
+                    std::views::transform(&RemarkDto::lines) | std::views::join;
+
+                auto disrupted_no_deps_view = disrupted_lines_view | std::views::filter([&](const std::string &l) {
+                                                  return !trip_lines.contains(l);
+                                              });
+
+                const std::set<std::string> disrupted_no_deps_lines(
+                    disrupted_no_deps_view.begin(), disrupted_no_deps_view.end()
+                );
+
+                std::string joined;
+                for (const auto &line : disrupted_no_deps_lines) {
+                    if (!joined.empty())
+                        joined += ", ";
+                    joined += line;
+                }
+
+                const auto glyph_color = [&current_config](const std::string &glyph) {
+                    if (glyph == ",") {
+                        return current_config->colors.fg_default;
+                    }
+
+                    return current_config->colors.fg_late;
+                };
+
+                for (const auto &c : sf_utf8_split(joined)) {
+                    new_target.push_back({.glyph = c, .color = glyph_color(c)});
                 }
 
                 last_timetable = *tt;
