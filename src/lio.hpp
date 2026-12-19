@@ -29,8 +29,21 @@ struct TripDto {
 
 void from_json(const json &j, TripDto &t);
 
+enum class RemarkKind { Disruption };
+
+struct RemarkDto {
+    std::vector<std::string> lines;
+    RemarkKind kind;
+    std::optional<std::string> title;
+
+    bool operator==(const RemarkDto &) const = default;
+};
+
+void from_json(const json &j, RemarkDto &r);
+
 struct TimetableDto {
     std::vector<TripDto> trips;
+    std::vector<RemarkDto> remarks;
     std::optional<std::string> message;
 
     bool operator==(const TimetableDto &) const = default;

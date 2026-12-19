@@ -2,8 +2,8 @@
 #include <functional>
 #include <httplib.h>
 
-#include "lio.hpp"
 #include "error.hpp"
+#include "lio.hpp"
 
 void from_json(const json &j, DepartureDto &d) {
     d.direction = j.value("direction", std::optional<std::string>{});
@@ -20,8 +20,18 @@ void from_json(const json &j, TripDto &t) {
     t.departures = j.at("departures").get<std::vector<DepartureDto>>();
 }
 
+NLOHMANN_JSON_SERIALIZE_ENUM(RemarkKind,
+                             {{RemarkKind::Disruption, "Disruption"}})
+
+void from_json(const json &j, RemarkDto &r) {
+    r.lines = j.at("lines").get<std::vector<std::string>>();
+    r.kind = j.at("kind").get<RemarkKind>();
+    r.title = j.value("title", std::optional<std::string>{});
+}
+
 void from_json(const json &j, TimetableDto &tt) {
     tt.trips = j.at("trips").get<std::vector<TripDto>>();
+    tt.remarks = j.at("remarks").get<std::vector<RemarkDto>>();
     tt.message = j.value("message", std::optional<std::string>{});
 }
 

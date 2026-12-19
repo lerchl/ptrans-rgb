@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdlib>
+#include <format>
 #include <getopt.h>
 #include <httplib.h>
 #include <iostream>
@@ -33,6 +34,17 @@
 #endif
 
 using json = nlohmann::json;
+
+struct ColoredString {
+    std::string str;
+    Color color;
+};
+
+struct DisplayLine {
+    ColoredString line;
+    std::string direction;
+    std::vector<ColoredString> departures;
+};
 
 std::condition_variable app_cv;
 std::mutex app_mutex;
@@ -114,6 +126,16 @@ std::vector<SFChar> operator+(std::vector<SFChar> a,
                               const std::vector<SFChar> &b) {
     a.insert(a.end(), b.begin(), b.end());
     return a;
+}
+
+bool line_has_disruption(const std::string &line,
+                         const std::vector<RemarkDto> &remarks) {
+    auto lines = remarks | std::views::filter([](const RemarkDto &r) {
+                     return r.kind == RemarkKind::Disruption;
+                 }) |
+                 std::views::transform(&RemarkDto::lines) | std::views::join;
+
+    return std::ranges::find(lines, line) != lines.end();
 }
 
 int main(int argc, char *argv[]) {
@@ -384,21 +406,15 @@ int main(int argc, char *argv[]) {
                     }
                 };
 
-                struct DepEntry {
-                    std::string str;
-                    Color color;
-                };
-                struct DisplayLine {
-                    std::string line_name;
-                    std::string direction;
-                    std::vector<DepEntry> deps;
-                };
-
                 std::vector<DisplayLine> display_lines;
 
                 for (auto &trip : tt->trips) {
                     DisplayLine dl;
-                    dl.line_name = trip.line;
+                    dl.line = {.str = trip.line,
+                               .color =
+                                   line_has_disruption(trip.line, tt->remarks)
+                                       ? current_config->colors.fg_late
+                                       : current_config->colors.fg_default};
                     dl.direction = trip.direction;
 
                     for (auto &&dep :
@@ -409,12 +425,12 @@ int main(int argc, char *argv[]) {
                         std::string s = dep.countdown == 0
                                             ? "*"
                                             : std::to_string(dep.countdown);
-                        dl.deps.push_back(
+                        dl.departures.push_back(
                             {s, departure_color(dep.real_time, dep.late,
                                                 dep.traffic_jam)});
                     }
-                    if (dl.deps.empty()) {
-                        dl.deps.push_back(
+                    if (dl.departures.empty()) {
+                        dl.departures.push_back(
                             {"N/A", current_config->colors.fg_default});
                     }
 
@@ -434,13 +450,21 @@ int main(int argc, char *argv[]) {
 
                     auto &dl = display_lines[row];
 
-                    // line name + direction in default color
+                    // line in it's own color
+                    std::string line =
+                        std::format("{:<{}}", dl.line.str, SF_COL_LINE);
+                    for (auto &cp : sf_utf8_split(line)) {
+                        new_target.push_back(
+                            {.glyph = cp, .color = dl.line.color});
+                    }
+
+                    // direction in default color
                     int SF_COL_DIR =
                         sf_col_dir(current_currently_playing->has_value());
-                    std::string prefix = std::format(
-                        "{:<{}} {:<{}} ", dl.line_name, SF_COL_LINE,
-                        pad_utf8(dl.direction, SF_COL_DIR), SF_COL_DIR);
-                    for (auto &cp : sf_utf8_split(prefix)) {
+                    std::string direction = std::format(
+                        " {:<{}} ", pad_utf8(dl.direction, SF_COL_DIR),
+                        SF_COL_DIR);
+                    for (auto &cp : sf_utf8_split(direction)) {
                         new_target.push_back(
                             {cp, current_config->colors.fg_default});
                     }
@@ -448,14 +472,14 @@ int main(int argc, char *argv[]) {
                     // departure times, each in its own color, right-aligned in
                     // SF_COL_DEPS columns
                     std::vector<SFChar> dep_cells;
-                    for (int d = 0; d < (int)dl.deps.size(); ++d) {
+                    for (int d = 0; d < (int)dl.departures.size(); ++d) {
                         if (d > 0) {
                             dep_cells.push_back(
                                 {" ", current_config->colors.fg_default});
                         }
 
-                        for (auto &cp : sf_utf8_split(dl.deps[d].str)) {
-                            dep_cells.push_back({cp, dl.deps[d].color});
+                        for (auto &cp : sf_utf8_split(dl.departures[d].str)) {
+                            dep_cells.push_back({cp, dl.departures[d].color});
                         }
                     }
 
